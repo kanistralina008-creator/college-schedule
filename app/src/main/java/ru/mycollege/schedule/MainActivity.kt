@@ -248,6 +248,7 @@ class MainActivity : Activity() {
             days = ScheduleParser.fromJson(json)
             status.text = "Показана сохранённая версия"
             render()
+            updateScheduleWidget()
         } catch (_: Exception) { }
     }
 
