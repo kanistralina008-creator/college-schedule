@@ -34,3 +34,5 @@ jobs:
 # Rebuild after system-bar and group-label fixes
 
 # Rebuild with reminders, appearance settings, widget and bell schedule
+
+# Rebuild with connected settings screen and bell timetable display
