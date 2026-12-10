@@ -15,36 +15,31 @@ class ScheduleWorker(context: Context, params: WorkerParameters) : CoroutineWork
             val connection = (URL("https://www.kpias.ru/raspisanie/cg48.htm").openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15000
                 readTimeout = 20000
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Android) MyCollegeSchedule/1.0")
+                setRequestProperty("User-Agent", "Mozilla/5.0 MyCollegeSchedule/2.0")
             }
             val html = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             connection.disconnect()
 
-            val normalized = html
-                .replace(Regex("(?is)<script.*?</script>"), "")
-                .replace(Regex("(?is)<style.*?</style>"), "")
-                .replace(Regex("(?is)<!--.*?-->"), "")
-                .replace(Regex("<[^>]+>"), " ")
-                .replace(Regex("\\s+"), " ")
-                .trim()
+            val days = ScheduleParser.parse(html)
+            if (days.isEmpty()) return Result.retry()
+            val json = ScheduleParser.toJson(days)
             val hash = MessageDigest.getInstance("SHA-256")
-                .digest(normalized.toByteArray()).joinToString("") { "%02x".format(it) }
+                .digest(json.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
 
             val prefs = applicationContext.getSharedPreferences("schedule_cache", Context.MODE_PRIVATE)
-            prefs.edit().putString("html", html).apply()
-            val previous = prefs.getString("content_hash", null)
-            prefs.edit().putString("content_hash", hash).apply()
+            val previous = prefs.getString("schedule_hash", null)
+            prefs.edit().putString("schedule_json", json).putString("schedule_hash", hash).apply()
 
             if (previous != null && previous != hash) {
                 val notification = NotificationCompat.Builder(applicationContext, "schedule_changes")
                     .setSmallIcon(android.R.drawable.ic_popup_reminder)
                     .setContentTitle("Расписание изменилось")
-                    .setContentText("Проверь новое расписание своей группы.")
+                    .setContentText("Открой приложение — занятия уже обновлены.")
                     .setAutoCancel(true)
                     .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                     .build()
-                applicationContext.getSystemService(NotificationManager::class.java)
-                    .notify(101, notification)
+                applicationContext.getSystemService(NotificationManager::class.java).notify(101, notification)
             }
             Result.success()
         } catch (_: Exception) {
