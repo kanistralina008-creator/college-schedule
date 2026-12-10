@@ -21,8 +21,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Use preinstalled Android SDK
+        run: echo "Android SDK: $ANDROID_HOME"
       - name: Build APK
         run: gradle assembleDebug
       - name: Upload APK
