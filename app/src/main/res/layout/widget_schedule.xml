@@ -1,0 +1,15 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="#141926">
+    <TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="МОЁ РАСПИСАНИЕ" android:textColor="#8EA1FF" android:textStyle="bold" android:textSize="12sp"/>
+    <TextView android:id="@+id/widget_subtitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="КПиАС • группа 28" android:textColor="#A0A9BD" android:textSize="11sp" android:paddingTop="3dp"/>
+    <TextView android:id="@+id/widget_lesson" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Ближайшая пара" android:textColor="#F4F6FF" android:textStyle="bold" android:textSize="18sp" android:paddingTop="14dp"/>
+    <TextView android:id="@+id/widget_subject" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Загрузка расписания…" android:textColor="#C5CCDC" android:textSize="13sp" android:paddingTop="5dp"/>
+</LinearLayout>
