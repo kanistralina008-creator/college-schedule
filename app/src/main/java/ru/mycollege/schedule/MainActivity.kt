@@ -174,7 +174,8 @@ class MainActivity : Activity() {
         val statusRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(2), dp(20), 0, dp(13))
+            setPadding(dp(12), dp(10), dp(14), dp(10))
+            background = rounded(surface2, dp(14).toFloat())
         }
         statusRow.addView(TextView(this).apply {
             text = "●"
@@ -280,7 +281,8 @@ class MainActivity : Activity() {
                 setTextColor(if (selected) Color.WHITE else muted)
                 background = rounded(if (selected) intArrayOf(accent, accent2) else intArrayOf(surface2, surface), dp(14).toFloat())
                 gravity = Gravity.CENTER
-                setPadding(dp(17), dp(13), dp(17), dp(13))
+                setPadding(dp(18), dp(12), dp(18), dp(12))
+                elevation = if (selected) dp(3).toFloat() else 0f
                 setOnClickListener { selectedDay = index; render() }
             }
             val lp = LinearLayout.LayoutParams(-2, -2)
@@ -296,7 +298,7 @@ class MainActivity : Activity() {
             textSize = 21f
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setTextColor(white)
-            setPadding(dp(2), dp(24), 0, dp(5))
+            setPadding(dp(2), dp(22), 0, dp(5))
         })
         val count = day.lessons.size
         content.addView(TextView(this).apply {
@@ -320,7 +322,8 @@ class MainActivity : Activity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                background = rounded(surface, dp(18).toFloat(), Color.rgb(38, 45, 64))
+                background = rounded(surface, dp(18).toFloat(), if (isLight) Color.rgb(222, 227, 239) else Color.argb(90, accent))
+                elevation = dp(2).toFloat()
                 val compact = getSharedPreferences("ui_settings", MODE_PRIVATE).getBoolean("compact_cards", false)
                 setPadding(dp(15), if (compact) dp(10) else dp(16), dp(15), if (compact) dp(10) else dp(16))
             }
@@ -347,6 +350,7 @@ class MainActivity : Activity() {
             details.addView(TextView(this).apply {
                 text = lesson.details
                 textSize = 14f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(white)
                 setPadding(0, dp(5), 0, 0)
                 setLineSpacing(dp(3).toFloat(), 1f)
