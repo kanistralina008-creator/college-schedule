@@ -7,6 +7,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.charset.Charset
 import java.security.MessageDigest
 
 class ScheduleWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -15,10 +16,18 @@ class ScheduleWorker(context: Context, params: WorkerParameters) : CoroutineWork
             val connection = (URL("https://www.kpias.ru/raspisanie/cg48.htm").openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15000
                 readTimeout = 20000
-                setRequestProperty("User-Agent", "Mozilla/5.0 MyCollegeSchedule/2.0")
+                setRequestProperty("User-Agent", "Mozilla/5.0 MyCollegeSchedule/2.1")
+                setRequestProperty("Accept-Charset", "utf-8, windows-1251;q=0.8")
             }
-            val html = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val bytes = connection.inputStream.use { it.readBytes() }
+            val declared = Regex("""(?i)charset\s*=\s*["']?([a-z0-9._-]+)""")
+                .find(connection.contentType.orEmpty())?.groupValues?.get(1)
             connection.disconnect()
+            val html = try {
+                String(bytes, Charset.forName(declared ?: "windows-1251"))
+            } catch (_: Exception) {
+                String(bytes, Charsets.UTF_8)
+            }
 
             val days = ScheduleParser.parse(html)
             if (days.isEmpty()) return Result.retry()
