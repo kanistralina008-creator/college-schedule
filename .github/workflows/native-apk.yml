@@ -32,3 +32,5 @@ jobs:
           if-no-files-found: error
 
 # Rebuild after system-bar and group-label fixes
+
+# Rebuild with reminders, appearance settings, widget and bell schedule
