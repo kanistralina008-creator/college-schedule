@@ -28,10 +28,10 @@ object ScheduleParser {
             val cells = row.select("th, td")
             if (cells.isEmpty()) continue
             val texts = cells.map { cell ->
-                cell.html().replace(Regex("(?i)<br\s*/?>"), "\n")
+                cell.html().replace(Regex("""(?i)<br\s*/?>"""), "\n")
                     .let { Jsoup.parse(it).text().trim() }
             }
-            val joined = texts.joinToString(" ").replace(Regex("\s+"), " ").trim()
+            val joined = texts.joinToString(" ").replace(Regex("""\s+"""), " ").trim()
             val date = dateRx.find(joined)?.value
             if (date != null) {
                 if (currentDate.isNotBlank() || currentLessons.isNotEmpty()) finish()
@@ -41,7 +41,7 @@ object ScheduleParser {
             }
 
             val dayMatch = weekdayRx.find(joined)
-            if (dayMatch != null && (cells.size <= 3 || texts.firstOrNull()?.matches(Regex("(?i)\s*(пн|вт|ср|чт|пт|сб|вс).*")) == true)) {
+            if (dayMatch != null && (cells.size <= 3 || texts.firstOrNull()?.matches(Regex("""(?i)\s*(пн|вт|ср|чт|пт|сб|вс).*""")) == true)) {
                 currentTitle = dayMatch.value.uppercase()
             }
 
