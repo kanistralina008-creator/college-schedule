@@ -7,17 +7,18 @@ import android.app.NotificationManager
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -25,6 +26,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.charset.Charset
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -33,18 +35,27 @@ class MainActivity : Activity() {
     private val executor = Executors.newSingleThreadExecutor()
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
+    private lateinit var refresh: TextView
     private var days: List<DaySchedule> = emptyList()
     private var selectedDay = 0
 
-    private val bg = Color.rgb(15, 17, 22)
-    private val panel = Color.rgb(25, 29, 37)
-    private val accent = Color.rgb(112, 145, 255)
-    private val muted = Color.rgb(155, 164, 180)
+    private val bg = Color.rgb(10, 13, 21)
+    private val surface = Color.rgb(20, 25, 38)
+    private val surface2 = Color.rgb(27, 34, 51)
+    private val accent = Color.rgb(112, 137, 255)
+    private val accent2 = Color.rgb(145, 105, 255)
+    private val muted = Color.rgb(145, 155, 177)
+    private val white = Color.rgb(244, 246, 255)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, true)
         window.statusBarColor = bg
         window.navigationBarColor = bg
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
+        }
         createNotificationChannel()
         requestNotificationPermission()
         scheduleChecks()
@@ -57,42 +68,76 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
-            setPadding(dp(18), dp(12), dp(18), dp(8))
+            setPadding(dp(20), dp(14), dp(20), dp(8))
         }
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val titleBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titleBlock.addView(TextView(this).apply {
-            text = "МОЁ РАСПИСАНИЕ"
-            textSize = 21f
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val mark = TextView(this).apply {
+            text = "▦"
+            textSize = 25f
+            gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            typeface = Typeface.DEFAULT_BOLD
-            letterSpacing = .04f
+            background = rounded(intArrayOf(accent, accent2), dp(17).toFloat())
+        }
+        header.addView(mark, LinearLayout.LayoutParams(dp(48), dp(48)))
+        val titleBlock = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(13), 0, 0, 0)
+        }
+        titleBlock.addView(TextView(this).apply {
+            text = "Моё расписание"
+            textSize = 22f
+            setTextColor(white)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
         })
         titleBlock.addView(TextView(this).apply {
-            text = "КПиАС • группа 48 • актуальное расписание"
+            text = "КПиАС  •  группа 48"
             textSize = 13f
             setTextColor(muted)
             setPadding(0, dp(3), 0, 0)
         })
         header.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(TextView(this).apply {
+        refresh = TextView(this).apply {
             text = "↻"
-            textSize = 28f
-            setTextColor(accent)
+            textSize = 25f
             gravity = Gravity.CENTER
-            setPadding(dp(12), 0, dp(4), 0)
+            setTextColor(white)
+            background = rounded(intArrayOf(surface2, surface), dp(15).toFloat())
             setOnClickListener { refreshSchedule() }
-        })
+        }
+        header.addView(refresh, LinearLayout.LayoutParams(dp(46), dp(46)))
         root.addView(header)
+
+        val statusRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(2), dp(20), 0, dp(13))
+        }
+        statusRow.addView(TextView(this).apply {
+            text = "●"
+            textSize = 9f
+            setTextColor(Color.rgb(85, 211, 157))
+        })
         status = TextView(this).apply {
-            text = "Загружаю расписание…"
+            text = "Подключаюсь к расписанию…"
             textSize = 12f
             setTextColor(muted)
-            setPadding(0, dp(12), 0, dp(10))
+            setPadding(dp(7), 0, 0, 0)
         }
-        root.addView(status)
-        val scroll = ScrollView(this)
-        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        statusRow.addView(status)
+        root.addView(statusRow)
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, dp(24))
+        }
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
@@ -100,29 +145,36 @@ class MainActivity : Activity() {
 
     private fun refreshSchedule() {
         status.text = "Обновляю расписание…"
+        refresh.isEnabled = false
         executor.execute {
             try {
                 val connection = (URL(pageUrl).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 15000
                     readTimeout = 20000
-                    setRequestProperty("User-Agent", "Mozilla/5.0 MyCollegeSchedule/2.0")
+                    setRequestProperty("User-Agent", "Mozilla/5.0 MyCollegeSchedule/2.1")
+                    setRequestProperty("Accept-Charset", "utf-8, windows-1251;q=0.8")
                 }
-                val html = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val bytes = connection.inputStream.use { it.readBytes() }
+                val declared = Regex("""(?i)charset\s*=\s*["']?([a-z0-9._-]+)""")
+                    .find(connection.contentType.orEmpty())?.groupValues?.get(1)
                 connection.disconnect()
+                val charsetName = declared ?: "windows-1251"
+                val html = try { String(bytes, Charset.forName(charsetName)) } catch (_: Exception) { String(bytes, Charsets.UTF_8) }
                 val parsed = ScheduleParser.parse(html)
                 if (parsed.isEmpty()) throw IllegalStateException("Не удалось распознать таблицу расписания")
                 val json = ScheduleParser.toJson(parsed)
-                getSharedPreferences("schedule_cache", MODE_PRIVATE).edit()
-                    .putString("schedule_json", json).putString("html", html).apply()
+                getSharedPreferences("schedule_cache", MODE_PRIVATE).edit().putString("schedule_json", json).apply()
                 runOnUiThread {
                     days = parsed
                     selectedDay = selectedDay.coerceIn(0, (days.size - 1).coerceAtLeast(0))
-                    status.text = "Обновлено только что"
+                    status.text = "Расписание обновлено"
+                    refresh.isEnabled = true
                     render()
                 }
             } catch (e: Exception) {
                 runOnUiThread {
-                    status.text = if (days.isEmpty()) "Не удалось загрузить. Проверь интернет и нажми ↻." else "Нет соединения • показываю сохранённое расписание"
+                    status.text = if (days.isEmpty()) "Не удалось загрузить • проверь интернет" else "Офлайн-режим • показана сохранённая версия"
+                    refresh.isEnabled = true
                 }
             }
         }
@@ -132,7 +184,7 @@ class MainActivity : Activity() {
         val json = getSharedPreferences("schedule_cache", MODE_PRIVATE).getString("schedule_json", null) ?: return
         try {
             days = ScheduleParser.fromJson(json)
-            status.text = "Сохранённое расписание"
+            status.text = "Показана сохранённая версия"
             render()
         } catch (_: Exception) { }
     }
@@ -141,15 +193,21 @@ class MainActivity : Activity() {
         content.removeAllViews()
         if (days.isEmpty()) {
             content.addView(TextView(this).apply {
-                text = "Пока нет данных о занятиях. Нажми ↻, чтобы загрузить расписание."
-                textSize = 16f
-                setTextColor(Color.WHITE)
-                setPadding(dp(4), dp(32), dp(4), dp(20))
+                text = "Пока нет занятий для отображения. Нажми обновить."
+                textSize = 15f
+                setTextColor(muted)
+                setPadding(dp(4), dp(30), dp(4), dp(20))
             })
             return
         }
-        val dayScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
-        val dayRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val dayScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+        }
+        val dayRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(3), 0, dp(4))
+        }
         days.forEachIndexed { index, day ->
             val selected = index == selectedDay
             val chip = TextView(this).apply {
@@ -157,64 +215,100 @@ class MainActivity : Activity() {
                 textSize = 13f
                 typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                 setTextColor(if (selected) Color.WHITE else muted)
-                setBackgroundColor(if (selected) accent else panel)
+                background = rounded(if (selected) intArrayOf(accent, accent2) else intArrayOf(surface2, surface), dp(14).toFloat())
                 gravity = Gravity.CENTER
-                setPadding(dp(15), dp(11), dp(15), dp(11))
+                setPadding(dp(17), dp(13), dp(17), dp(13))
                 setOnClickListener { selectedDay = index; render() }
             }
             val lp = LinearLayout.LayoutParams(-2, -2)
-            lp.marginEnd = dp(8)
+            lp.marginEnd = dp(9)
             dayRow.addView(chip, lp)
         }
         dayScroll.addView(dayRow)
         content.addView(dayScroll)
+
         val day = days[selectedDay]
         content.addView(TextView(this).apply {
             text = day.date.ifBlank { day.title }
-            textSize = 17f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            setPadding(dp(2), dp(22), 0, dp(12))
+            textSize = 21f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            setTextColor(white)
+            setPadding(dp(2), dp(24), 0, dp(5))
         })
+        val count = day.lessons.size
+        content.addView(TextView(this).apply {
+            text = if (count == 0) "Свободный день" else count.toString() + " " + lessonWord(count) + " сегодня"
+            textSize = 12f
+            setTextColor(muted)
+            setPadding(dp(2), 0, 0, dp(15))
+        })
+
         if (day.lessons.isEmpty()) {
-            content.addView(TextView(this).apply { text = "Занятий нет"; setTextColor(muted); textSize = 15f })
+            content.addView(TextView(this).apply {
+                text = "На этот день занятий нет"
+                textSize = 15f
+                setTextColor(muted)
+                gravity = Gravity.CENTER
+                background = rounded(surface, dp(18).toFloat())
+                setPadding(dp(20), dp(28), dp(20), dp(28))
+            })
         }
         day.lessons.forEach { lesson ->
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                setBackgroundColor(panel)
-                setPadding(dp(14), dp(14), dp(14), dp(14))
                 gravity = Gravity.CENTER_VERTICAL
+                background = rounded(surface, dp(18).toFloat(), Color.rgb(38, 45, 64))
+                setPadding(dp(15), dp(16), dp(15), dp(16))
             }
             val number = TextView(this).apply {
                 text = lesson.number
-                textSize = 22f
+                textSize = 20f
                 typeface = Typeface.DEFAULT_BOLD
-                setTextColor(accent)
+                setTextColor(Color.WHITE)
                 gravity = Gravity.CENTER
+                background = rounded(intArrayOf(accent, accent2), dp(13).toFloat())
             }
-            card.addView(number, LinearLayout.LayoutParams(dp(36), -2))
+            card.addView(number, LinearLayout.LayoutParams(dp(43), dp(43)))
             val details = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(12), 0, 0, 0)
+                setPadding(dp(13), 0, 0, 0)
             }
-            if (lesson.time.isNotBlank()) details.addView(TextView(this).apply {
-                text = lesson.time
-                textSize = 12f
+            details.addView(TextView(this).apply {
+                text = lesson.time.ifBlank { "ЗАНЯТИЕ " + lesson.number }
+                textSize = 11f
+                letterSpacing = .06f
+                typeface = Typeface.DEFAULT_BOLD
                 setTextColor(accent)
             })
             details.addView(TextView(this).apply {
                 text = lesson.details
                 textSize = 14f
-                setTextColor(Color.WHITE)
+                setTextColor(white)
+                setPadding(0, dp(5), 0, 0)
                 setLineSpacing(dp(3).toFloat(), 1f)
             })
             card.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
             val lp = LinearLayout.LayoutParams(-1, -2)
-            lp.bottomMargin = dp(9)
+            lp.bottomMargin = dp(11)
             content.addView(card, lp)
         }
     }
+
+    private fun lessonWord(n: Int): String = when {
+        n % 10 == 1 && n % 100 != 11 -> "пара"
+        n % 10 in 2..4 && n % 100 !in 12..14 -> "пары"
+        else -> "пар"
+    }
+
+    private fun rounded(color: Int, radius: Float, stroke: Int? = null): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = radius
+            if (stroke != null) setStroke(dp(1), stroke)
+        }
+
+    private fun rounded(colors: IntArray, radius: Float): GradientDrawable =
+        GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply { cornerRadius = radius }
 
     private fun scheduleChecks() {
         val request = PeriodicWorkRequestBuilder<ScheduleWorker>(15, TimeUnit.MINUTES)
