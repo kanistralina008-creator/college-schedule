@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0b19"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
+<title>Моё расписание</title><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main class="app">
+<header><div class="brand"><div class="logo">▦</div><div><h1>Моё расписание</h1><p>КПиАС · группа 28</p></div></div><button id="refresh" class="icon-btn" aria-label="Обновить">↻</button></header>
+<div class="status"><i></i><span id="status">Загружаю расписание…</span></div>
+<section class="toolbar"><div><h2>Расписание</h2><p id="count">Занятия на выбранный день</p></div><select id="theme" aria-label="Тема"><option value="aurora">Aurora</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="sunset">Sunset</option><option value="light">Light</option></select></section>
+<nav id="days" class="days" aria-label="Дни расписания"></nav>
+<section id="day-heading" class="day-heading"></section>
+<section id="lessons" class="lessons"><div class="empty">Подключаюсь к расписанию…</div></section>
+<div class="install-hint" id="install-hint"><strong>Установить на iPhone</strong><span>Открой сайт в Safari → нажми «Поделиться» → «На экран Домой».</span></div>
+<footer>Расписание автоматически обновляется. Последняя загрузка: <span id="updated">—</span></footer>
+</main><script src="./app.js"></script>
+</body></html>
