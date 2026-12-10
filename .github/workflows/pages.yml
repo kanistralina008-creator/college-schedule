@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths: ['web/**','.github/workflows/pages.yml']
   workflow_dispatch:
+  workflow_run:
+    workflows: [Sync timetable data]
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
   pages: write
