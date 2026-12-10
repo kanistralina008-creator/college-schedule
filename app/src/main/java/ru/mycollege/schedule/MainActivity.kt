@@ -3,6 +3,7 @@ package ru.mycollege.schedule
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Dialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.app.NotificationChannel
@@ -44,19 +45,58 @@ class MainActivity : Activity() {
     private var days: List<DaySchedule> = emptyList()
     private var selectedDay = 0
 
-    private val bg = Color.rgb(10, 13, 21)
-    private val surface = Color.rgb(20, 25, 38)
-    private val surface2 = Color.rgb(27, 34, 51)
-    private val accent: Int get() = if (getSharedPreferences("ui_settings", MODE_PRIVATE).getString("accent_theme", "violet") == "teal") Color.rgb(38, 190, 172) else Color.rgb(112, 137, 255)
-    private val accent2: Int get() = if (getSharedPreferences("ui_settings", MODE_PRIVATE).getString("accent_theme", "violet") == "teal") Color.rgb(30, 133, 160) else Color.rgb(145, 105, 255)
-    private val muted = Color.rgb(145, 155, 177)
-    private val white = Color.rgb(244, 246, 255)
+    private val themeName: String get() = getSharedPreferences("ui_settings", MODE_PRIVATE).getString("theme", null)
+        ?: if (getSharedPreferences("ui_settings", MODE_PRIVATE).getString("accent_theme", "violet") == "teal") "emerald" else "violet"
+    private val isLight: Boolean get() = themeName == "light"
+    private val bg: Int get() = when (themeName) {
+        "light" -> Color.rgb(245, 247, 252)
+        "ocean" -> Color.rgb(7, 18, 30)
+        "emerald" -> Color.rgb(8, 22, 21)
+        "sunset" -> Color.rgb(27, 15, 23)
+        "midnight" -> Color.rgb(10, 13, 21)
+        else -> Color.rgb(12, 11, 25)
+    }
+    private val surface: Int get() = when (themeName) {
+        "light" -> Color.rgb(255, 255, 255)
+        "ocean" -> Color.rgb(17, 34, 51)
+        "emerald" -> Color.rgb(18, 39, 36)
+        "sunset" -> Color.rgb(43, 27, 39)
+        "midnight" -> Color.rgb(20, 25, 38)
+        else -> Color.rgb(27, 23, 48)
+    }
+    private val surface2: Int get() = when (themeName) {
+        "light" -> Color.rgb(232, 237, 247)
+        "ocean" -> Color.rgb(25, 48, 69)
+        "emerald" -> Color.rgb(25, 54, 48)
+        "sunset" -> Color.rgb(59, 36, 49)
+        "midnight" -> Color.rgb(27, 34, 51)
+        else -> Color.rgb(39, 32, 68)
+    }
+    private val accent: Int get() = when (themeName) {
+        "light" -> Color.rgb(76, 91, 220)
+        "ocean" -> Color.rgb(45, 164, 220)
+        "emerald" -> Color.rgb(38, 190, 150)
+        "sunset" -> Color.rgb(255, 126, 111)
+        "midnight" -> Color.rgb(112, 137, 255)
+        else -> Color.rgb(151, 112, 255)
+    }
+    private val accent2: Int get() = when (themeName) {
+        "light" -> Color.rgb(128, 112, 235)
+        "ocean" -> Color.rgb(63, 117, 230)
+        "emerald" -> Color.rgb(30, 133, 160)
+        "sunset" -> Color.rgb(239, 91, 148)
+        "midnight" -> Color.rgb(145, 105, 255)
+        else -> Color.rgb(213, 101, 205)
+    }
+    private val muted: Int get() = if (isLight) Color.rgb(100, 111, 132) else Color.rgb(145, 155, 177)
+    private val white: Int get() = if (isLight) Color.rgb(27, 34, 51) else Color.rgb(244, 246, 255)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, true)
         window.statusBarColor = bg
         window.navigationBarColor = bg
+        if (Build.VERSION.SDK_INT >= 26) window.decorView.systemUiVisibility = if (isLight) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
         if (Build.VERSION.SDK_INT >= 29) {
             window.isNavigationBarContrastEnforced = false
             window.isStatusBarContrastEnforced = false
@@ -318,29 +358,174 @@ class MainActivity : Activity() {
     }
 
     private fun showSettings() {
-        val ui = getSharedPreferences("ui_settings", MODE_PRIVATE)
+        val prefs = getSharedPreferences("ui_settings", MODE_PRIVATE)
         val cache = getSharedPreferences("schedule_cache", MODE_PRIVATE)
-        val enabled = cache.getBoolean("reminders_enabled", true)
-        val compact = ui.getBoolean("compact_cards", false)
-        val theme = ui.getString("accent_theme", "violet")
-        val choices = arrayOf(
-            "Напоминания: " + if (enabled) "включены" else "выключены",
-            "Напоминать за 5 минут", "Напоминать за 10 минут",
-            "Напоминать за 15 минут", "Напоминать за 30 минут",
-            "Цвет: фиолетовый" + if (theme == "violet") " ✓" else "",
-            "Цвет: бирюзовый" + if (theme == "teal") " ✓" else "",
-            "Компактные карточки: " + if (compact) "включены" else "выключены"
+        val dialog = Dialog(this)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(20), dp(20), dp(18))
+            background = rounded(surface, dp(26).toFloat(), if (isLight) Color.rgb(220, 226, 238) else Color.rgb(48, 55, 76))
+        }
+        val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val headingText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        headingText.addView(TextView(this).apply {
+            text = "Оформление"
+            textSize = 23f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            setTextColor(white)
+        })
+        headingText.addView(TextView(this).apply {
+            text = "Настрой приложение под себя"
+            textSize = 12f
+            setTextColor(muted)
+            setPadding(0, dp(3), 0, 0)
+        })
+        heading.addView(headingText, LinearLayout.LayoutParams(0, -2, 1f))
+        heading.addView(TextView(this).apply {
+            text = "✕"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(muted)
+            setOnClickListener { dialog.dismiss() }
+        }, LinearLayout.LayoutParams(dp(36), dp(36)))
+        panel.addView(heading)
+        panel.addView(settingSection("ЦВЕТОВАЯ ТЕМА"))
+
+        val themeScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; clipToPadding = false }
+        val themeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val themes = listOf(
+            Triple("violet", "Aurora", intArrayOf(Color.rgb(151,112,255), Color.rgb(213,101,205))),
+            Triple("midnight", "Midnight", intArrayOf(Color.rgb(112,137,255), Color.rgb(145,105,255))),
+            Triple("ocean", "Ocean", intArrayOf(Color.rgb(45,164,220), Color.rgb(63,117,230))),
+            Triple("emerald", "Forest", intArrayOf(Color.rgb(38,190,150), Color.rgb(30,133,160))),
+            Triple("sunset", "Sunset", intArrayOf(Color.rgb(255,126,111), Color.rgb(239,91,148))),
+            Triple("light", "Light", intArrayOf(Color.rgb(128,112,235), Color.rgb(76,91,220)))
         )
-        AlertDialog.Builder(this).setTitle("Настройки").setItems(choices) { _, which ->
-            when (which) {
-                0 -> cache.edit().putBoolean("reminders_enabled", !enabled).apply()
-                in 1..4 -> cache.edit().putInt("reminder_minutes", intArrayOf(5, 10, 15, 30)[which - 1]).apply()
-                5 -> ui.edit().putString("accent_theme", "violet").apply()
-                6 -> ui.edit().putString("accent_theme", "teal").apply()
-                7 -> ui.edit().putBoolean("compact_cards", !compact).apply()
+        themes.forEach { (id, label, colors) ->
+            val selected = themeName == id
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(9), dp(9), dp(9), dp(9))
+                background = rounded(if (selected) surface2 else bg, dp(17).toFloat(), if (selected) accent else Color.TRANSPARENT)
+                setOnClickListener {
+                    prefs.edit().putString("theme", id).apply()
+                    window.statusBarColor = bg
+                    window.navigationBarColor = bg
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        window.decorView.systemUiVisibility = if (id == "light") View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
+                    }
+                    render()
+                    dialog.dismiss()
+                }
             }
-            render()
-        }.setNegativeButton("Закрыть", null).show()
+            tile.addView(View(this).apply { background = rounded(colors, dp(12).toFloat()) }, LinearLayout.LayoutParams(dp(54), dp(36)))
+            tile.addView(TextView(this).apply {
+                text = label + if (selected) " ✓" else ""
+                textSize = 10f
+                typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                setTextColor(white)
+                gravity = Gravity.CENTER
+                setPadding(0, dp(7), 0, 0)
+            })
+            val lp = LinearLayout.LayoutParams(-2, -2)
+            lp.marginEnd = dp(8)
+            themeRow.addView(tile, lp)
+        }
+        themeScroll.addView(themeRow)
+        panel.addView(themeScroll)
+
+        panel.addView(settingSection("УВЕДОМЛЕНИЯ"))
+        val enabled = cache.getBoolean("reminders_enabled", true)
+        val reminderRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(13), dp(12), dp(13), dp(12))
+            background = rounded(surface2, dp(16).toFloat())
+            setOnClickListener {
+                cache.edit().putBoolean("reminders_enabled", !cache.getBoolean("reminders_enabled", true)).apply()
+                dialog.dismiss()
+                showSettings()
+            }
+        }
+        val reminderText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        reminderText.addView(TextView(this).apply { text = "Напоминать о парах"; textSize = 14f; typeface = Typeface.DEFAULT_BOLD; setTextColor(white) })
+        reminderText.addView(TextView(this).apply { text = "Уведомление перед началом занятия"; textSize = 11f; setTextColor(muted); setPadding(0, dp(3), 0, 0) })
+        reminderRow.addView(reminderText, LinearLayout.LayoutParams(0, -2, 1f))
+        reminderRow.addView(TextView(this).apply {
+            text = if (enabled) "ВКЛ" else "ВЫКЛ"
+            textSize = 11f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = rounded(intArrayOf(if (enabled) accent else muted, if (enabled) accent2 else muted), dp(20).toFloat())
+        }, LinearLayout.LayoutParams(dp(54), dp(32)))
+        panel.addView(reminderRow)
+        panel.addView(TextView(this).apply {
+            text = "ЗА СКОЛЬКО МИНУТ"
+            textSize = 10f; letterSpacing = .08f; typeface = Typeface.DEFAULT_BOLD
+            setTextColor(muted); setPadding(dp(3), dp(14), 0, dp(8))
+        })
+        val selectedLead = cache.getInt("reminder_minutes", 15)
+        val leadRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(5, 10, 15, 30).forEach { mins ->
+            val active = mins == selectedLead
+            val pill = TextView(this).apply {
+                text = "$mins мин"
+                textSize = 12f
+                gravity = Gravity.CENTER
+                typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                setTextColor(if (active) Color.WHITE else muted)
+                background = rounded(if (active) intArrayOf(accent, accent2) else intArrayOf(surface2, surface2), dp(13).toFloat())
+                setPadding(dp(10), dp(11), dp(10), dp(11))
+                setOnClickListener {
+                    cache.edit().putInt("reminder_minutes", mins).apply()
+                    dialog.dismiss()
+                    showSettings()
+                }
+            }
+            val lp = LinearLayout.LayoutParams(0, dp(40), 1f)
+            if (mins != 5) lp.marginStart = dp(6)
+            leadRow.addView(pill, lp)
+        }
+        panel.addView(leadRow)
+
+        panel.addView(settingSection("ВИД"))
+        val compact = prefs.getBoolean("compact_cards", false)
+        val compactRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(13), dp(12), dp(13), dp(12))
+            background = rounded(surface2, dp(16).toFloat())
+            setOnClickListener {
+                prefs.edit().putBoolean("compact_cards", !prefs.getBoolean("compact_cards", false)).apply()
+                dialog.dismiss()
+                render()
+                showSettings()
+            }
+        }
+        compactRow.addView(TextView(this).apply {
+            text = "Компактные карточки"
+            textSize = 13f; setTextColor(white)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        compactRow.addView(TextView(this).apply {
+            text = if (compact) "ВКЛ" else "ВЫКЛ"
+            textSize = 11f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = rounded(intArrayOf(if (compact) accent else muted, if (compact) accent2 else muted), dp(20).toFloat())
+        }, LinearLayout.LayoutParams(dp(54), dp(30)))
+        panel.addView(compactRow)
+
+        val scroll = ScrollView(this).apply { isFillViewport = false; addView(panel) }
+        dialog.setContentView(scroll)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels - dp(28)), -2)
+    }
+
+    private fun settingSection(label: String): TextView = TextView(this).apply {
+        text = label
+        textSize = 10f
+        letterSpacing = .12f
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(accent)
+        setPadding(dp(3), dp(20), 0, dp(10))
     }
 
     private fun updateScheduleWidget() {
