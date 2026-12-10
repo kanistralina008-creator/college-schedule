@@ -1,6 +1,8 @@
 package ru.mycollege.schedule
 
 import android.app.NotificationManager
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
@@ -42,7 +44,9 @@ class ScheduleWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 applicationContext.getSystemService(NotificationManager::class.java).notify(101, n)
             }
             sendUpcomingReminder(prefs, days)
-            ScheduleWidgetProvider().onUpdate(applicationContext, AppWidgetManagerCompat.ids(applicationContext), AppWidgetManagerCompat.ids(applicationContext))
+            val widgetManager = AppWidgetManager.getInstance(applicationContext)
+            val widgetIds = widgetManager.getAppWidgetIds(ComponentName(applicationContext, ScheduleWidgetProvider::class.java))
+            if (widgetIds.isNotEmpty()) ScheduleWidgetProvider().onUpdate(applicationContext, widgetManager, widgetIds)
             Result.success()
         } catch (_: Exception) { Result.retry() }
     }
@@ -74,10 +78,3 @@ class ScheduleWorker(context: Context, params: WorkerParameters) : CoroutineWork
     }
 }
 
-/** Small helper to refresh all currently placed widgets after a background sync. */
-private object AppWidgetManagerCompat {
-    fun ids(context: Context): IntArray {
-        val manager = android.appwidget.AppWidgetManager.getInstance(context)
-        return manager.getAppWidgetIds(android.content.ComponentName(context, ScheduleWidgetProvider::class.java))
-    }
-}
