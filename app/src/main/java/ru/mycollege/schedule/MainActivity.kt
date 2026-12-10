@@ -2,6 +2,9 @@ package ru.mycollege.schedule
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.pm.PackageManager
@@ -44,8 +47,8 @@ class MainActivity : Activity() {
     private val bg = Color.rgb(10, 13, 21)
     private val surface = Color.rgb(20, 25, 38)
     private val surface2 = Color.rgb(27, 34, 51)
-    private val accent = Color.rgb(112, 137, 255)
-    private val accent2 = Color.rgb(145, 105, 255)
+    private val accent: Int get() = if (getSharedPreferences("ui_settings", MODE_PRIVATE).getString("accent_theme", "violet") == "teal") Color.rgb(38, 190, 172) else Color.rgb(112, 137, 255)
+    private val accent2: Int get() = if (getSharedPreferences("ui_settings", MODE_PRIVATE).getString("accent_theme", "violet") == "teal") Color.rgb(30, 133, 160) else Color.rgb(145, 105, 255)
     private val muted = Color.rgb(145, 155, 177)
     private val white = Color.rgb(244, 246, 255)
 
@@ -106,6 +109,17 @@ class MainActivity : Activity() {
             setPadding(0, dp(3), 0, 0)
         })
         header.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
+        val settingsButton = TextView(this).apply {
+            text = "⚙"
+            textSize = 21f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = rounded(intArrayOf(surface2, surface), dp(15).toFloat())
+            setOnClickListener { showSettings() }
+        }
+        val settingsLp = LinearLayout.LayoutParams(dp(42), dp(46))
+        settingsLp.marginEnd = dp(8)
+        header.addView(settingsButton, settingsLp)
         refresh = TextView(this).apply {
             text = "↻"
             textSize = 25f
@@ -171,6 +185,7 @@ class MainActivity : Activity() {
                 if (parsed.isEmpty()) throw IllegalStateException("Не удалось распознать таблицу расписания")
                 val json = ScheduleParser.toJson(parsed)
                 getSharedPreferences("schedule_cache", MODE_PRIVATE).edit().putString("schedule_json", json).apply()
+                runOnUiThread { updateScheduleWidget() }
                 runOnUiThread {
                     days = parsed
                     selectedDay = selectedDay.coerceIn(0, (days.size - 1).coerceAtLeast(0))
@@ -282,7 +297,7 @@ class MainActivity : Activity() {
                 setPadding(dp(13), 0, 0, 0)
             }
             details.addView(TextView(this).apply {
-                text = lesson.time.ifBlank { "ЗАНЯТИЕ " + lesson.number }
+                text = lesson.time.ifBlank { BellSchedule.time(lesson.number) ?: "ЗАНЯТИЕ " + lesson.number }
                 textSize = 11f
                 letterSpacing = .06f
                 typeface = Typeface.DEFAULT_BOLD
@@ -300,6 +315,38 @@ class MainActivity : Activity() {
             lp.bottomMargin = dp(11)
             content.addView(card, lp)
         }
+    }
+
+    private fun showSettings() {
+        val ui = getSharedPreferences("ui_settings", MODE_PRIVATE)
+        val cache = getSharedPreferences("schedule_cache", MODE_PRIVATE)
+        val enabled = cache.getBoolean("reminders_enabled", true)
+        val compact = ui.getBoolean("compact_cards", false)
+        val theme = ui.getString("accent_theme", "violet")
+        val choices = arrayOf(
+            "Напоминания: " + if (enabled) "включены" else "выключены",
+            "Напоминать за 5 минут", "Напоминать за 10 минут",
+            "Напоминать за 15 минут", "Напоминать за 30 минут",
+            "Цвет: фиолетовый" + if (theme == "violet") " ✓" else "",
+            "Цвет: бирюзовый" + if (theme == "teal") " ✓" else "",
+            "Компактные карточки: " + if (compact) "включены" else "выключены"
+        )
+        AlertDialog.Builder(this).setTitle("Настройки").setItems(choices) { _, which ->
+            when (which) {
+                0 -> cache.edit().putBoolean("reminders_enabled", !enabled).apply()
+                in 1..4 -> cache.edit().putInt("reminder_minutes", intArrayOf(5, 10, 15, 30)[which - 1]).apply()
+                5 -> ui.edit().putString("accent_theme", "violet").apply()
+                6 -> ui.edit().putString("accent_theme", "teal").apply()
+                7 -> ui.edit().putBoolean("compact_cards", !compact).apply()
+            }
+            render()
+        }.setNegativeButton("Закрыть", null).show()
+    }
+
+    private fun updateScheduleWidget() {
+        val manager = AppWidgetManager.getInstance(this)
+        val ids = manager.getAppWidgetIds(ComponentName(this, ScheduleWidgetProvider::class.java))
+        if (ids.isNotEmpty()) ScheduleWidgetProvider().onUpdate(this, manager, ids)
     }
 
     private fun lessonWord(n: Int): String = when {
@@ -327,8 +374,9 @@ class MainActivity : Activity() {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel("schedule_changes", "Изменения расписания", NotificationManager.IMPORTANCE_DEFAULT)
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            val manager = getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(NotificationChannel("schedule_changes", "Изменения расписания", NotificationManager.IMPORTANCE_DEFAULT))
+            manager.createNotificationChannel(NotificationChannel("lesson_reminders", "Напоминания о парах", NotificationManager.IMPORTANCE_HIGH))
         }
     }
 
