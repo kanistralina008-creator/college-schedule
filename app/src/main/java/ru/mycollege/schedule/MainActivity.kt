@@ -19,6 +19,8 @@ import android.widget.TextView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -70,6 +72,11 @@ class MainActivity : Activity() {
             setBackgroundColor(bg)
             setPadding(dp(20), dp(14), dp(20), dp(8))
         }
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(dp(20), dp(14) + systemBars.top, dp(20), dp(8) + systemBars.bottom)
+            insets
+        }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -93,7 +100,7 @@ class MainActivity : Activity() {
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
         })
         titleBlock.addView(TextView(this).apply {
-            text = "КПиАС  •  группа 48"
+            text = "КПиАС  •  группа 28"
             textSize = 13f
             setTextColor(muted)
             setPadding(0, dp(3), 0, 0)
