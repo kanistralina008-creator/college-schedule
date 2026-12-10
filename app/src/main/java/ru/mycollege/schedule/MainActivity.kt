@@ -69,7 +69,7 @@ class MainActivity : Activity() {
             letterSpacing = .04f
         })
         titleBlock.addView(TextView(this).apply {
-            text = "КПиАС • группа 48"
+            text = "КПиАС • группа 48 • актуальное расписание"
             textSize = 13f
             setTextColor(muted)
             setPadding(0, dp(3), 0, 0)
