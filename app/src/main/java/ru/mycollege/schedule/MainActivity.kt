@@ -322,7 +322,7 @@ class MainActivity : Activity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                background = rounded(surface, dp(18).toFloat(), if (isLight) Color.rgb(222, 227, 239) else Color.argb(90, Color.red(accent), Color.green(accent), Color.blue(accent)))
+                background = rounded(surface, dp(18).toFloat(), if (isLight) Color.rgb(222, 227, 239) else ((accent and 0x00FFFFFF) or (90 shl 24)))
                 elevation = dp(2).toFloat()
                 val compact = getSharedPreferences("ui_settings", MODE_PRIVATE).getBoolean("compact_cards", false)
                 setPadding(dp(15), if (compact) dp(10) else dp(16), dp(15), if (compact) dp(10) else dp(16))
