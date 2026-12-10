@@ -265,7 +265,8 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 background = rounded(surface, dp(18).toFloat(), Color.rgb(38, 45, 64))
-                setPadding(dp(15), dp(16), dp(15), dp(16))
+                val compact = getSharedPreferences("ui_settings", MODE_PRIVATE).getBoolean("compact_cards", false)
+                setPadding(dp(15), if (compact) dp(10) else dp(16), dp(15), if (compact) dp(10) else dp(16))
             }
             val number = TextView(this).apply {
                 text = lesson.number
