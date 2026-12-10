@@ -13,15 +13,23 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         val prefs = context.getSharedPreferences("schedule_cache", Context.MODE_PRIVATE)
         val json = prefs.getString("schedule_json", null)
         val today = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(Date())
+        val now = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
         val day = try {
             json?.let { ScheduleParser.fromJson(it).firstOrNull { d -> d.date == today } }
         } catch (_: Exception) { null }
-        val next = day?.lessons?.firstOrNull()
+        val next = day?.lessons?.firstOrNull { lesson ->
+            val start = BellSchedule.start(lesson.number)
+            start != null && start > now
+        }
         val views = RemoteViews(context.packageName, R.layout.widget_schedule)
         views.setTextViewText(R.id.widget_title, "МОЁ РАСПИСАНИЕ")
         views.setTextViewText(R.id.widget_subtitle, "КПиАС • группа 28")
-        views.setTextViewText(R.id.widget_lesson, next?.let { "Пара ${it.number} • ${BellSchedule.time(it.number) ?: ""}" } ?: "Сегодня занятий нет")
-        views.setTextViewText(R.id.widget_subject, next?.details ?: "Хорошего дня!")
+        views.setTextViewText(R.id.widget_lesson, when {
+            day == null -> "Расписание не загружено"
+            next != null -> "Следующая: пара ${next.number} • ${BellSchedule.time(next.number)}"
+            else -> "На сегодня пары закончились"
+        })
+        views.setTextViewText(R.id.widget_subject, next?.details ?: "Открой приложение для просмотра недели")
         manager.updateAppWidget(ids, views)
     }
 }
