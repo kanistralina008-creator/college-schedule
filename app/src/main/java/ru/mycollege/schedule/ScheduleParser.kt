@@ -48,7 +48,7 @@ object ScheduleParser {
             val pairIndex = texts.indexOfFirst { it.trim().matches(Regex("""\d{1,2}""")) }
             if (pairIndex < 0) continue
             val pair = texts[pairIndex].trim()
-            if (pair.toIntOrNull() !in 1..12) continue
+            if ((pair.toIntOrNull() ?: 0) !in 1..12) continue
             val detailParts = texts.drop(pairIndex + 1).filter {
                 it.isNotBlank() && !it.matches(Regex("""\d{1,2}"""))
             }
