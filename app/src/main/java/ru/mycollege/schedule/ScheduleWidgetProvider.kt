@@ -3,6 +3,8 @@ package ru.mycollege.schedule
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
+import android.app.PendingIntent
+import android.content.Intent
 import android.widget.RemoteViews
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -30,6 +32,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             else -> "На сегодня пары закончились"
         })
         views.setTextViewText(R.id.widget_subject, next?.details ?: "Открой приложение для просмотра недели")
+        val openApp = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        views.setOnClickPendingIntent(R.id.widget_title, openApp)
+        views.setOnClickPendingIntent(R.id.widget_lesson, openApp)
         manager.updateAppWidget(ids, views)
     }
 }
